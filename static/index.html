@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Harness Memory — real prompt/harness-candidate attempts</title>
+<style>
+  :root {
+    --bg:#0c111d; --panel:#141b2c; --panel2:#1a2338; --line:#2a3450; --line-soft:#212a41;
+    --text:#eef1f7; --muted:#8a93ad; --muted2:#c3c9db;
+    --accent:#d98a4f; --accent-soft:#a8683a; --accent2:#5fb8ab;
+    --ok:#5fb8ab; --bad:#e0716b;
+    --font-body: system-ui,-apple-system,"Segoe UI",sans-serif;
+    --font-head: ui-serif,Georgia,"Iowan Old Style","Palatino Linotype",serif;
+    --font-mono: ui-monospace,SFMono-Regular,"SF Mono","Cascadia Code",Menlo,Consolas,monospace;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg:#f5f7fb; --panel:#ffffff; --panel2:#eef1f8; --line:#d7deec; --line-soft:#e3e8f3;
+      --text:#131a2c; --muted:#5b6478; --muted2:#333d54;
+      --accent:#b8672f; --accent-soft:#8f4f24; --accent2:#2f8a7d;
+    }
+  }
+  * { box-sizing:border-box; }
+  html,body { margin:0; padding:0; }
+  body {
+    background:var(--bg); color:var(--text); font-family:var(--font-body);
+    line-height:1.55; -webkit-font-smoothing:antialiased;
+  }
+  a { color:var(--accent2); }
+  h1,h2,h3 { font-family:var(--font-head); font-weight:600; letter-spacing:-0.01em; margin:0 0 .4em; }
+  h1 { font-size:2rem; }
+  h2 { font-size:1.3rem; margin-top:0; }
+  h3 { font-size:1rem; color:var(--muted2); }
+  .eyebrow {
+    font-family:var(--font-mono); text-transform:uppercase; letter-spacing:.08em;
+    font-size:.72rem; color:var(--accent2);
+  }
+  .wrap { max-width:920px; margin:0 auto; padding:2.5rem 1.25rem 4rem; }
+  header.hero { padding-bottom:1.5rem; border-bottom:1px solid var(--line); margin-bottom:2rem; }
+  .badge {
+    display:inline-block; font-family:var(--font-mono); font-size:.72rem;
+    color:var(--muted); border:1px solid var(--line); border-radius:999px;
+    padding:.25em .8em; margin-bottom:1rem;
+  }
+  .badge a { color:var(--muted); text-decoration:none; }
+  .badge a:hover { color:var(--accent2); }
+  p.lede { color:var(--muted2); font-size:1.02rem; max-width:64ch; }
+  section.card {
+    background:var(--panel); border:1px solid var(--line); border-radius:12px;
+    padding:1.5rem 1.5rem 1.75rem; margin-bottom:1.5rem;
+  }
+  section.card > .eyebrow { display:block; margin-bottom:.3rem; }
+  .row { display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:.75rem 0; }
+  button.btn {
+    font-family:var(--font-body); font-size:.92rem; font-weight:600; cursor:pointer;
+    background:var(--accent); color:#1a1206; border:none; border-radius:6px;
+    padding:.6em 1.2em; transition:filter .15s ease; white-space:nowrap;
+  }
+  button.btn:hover { filter:brightness(1.08); }
+  button.btn:disabled { opacity:.5; cursor:not-allowed; filter:none; }
+  button.btn.secondary {
+    background:transparent; color:var(--text); border:1px solid var(--line);
+    font-weight:500; font-size:.82rem; padding:.4em .8em;
+  }
+  button.btn.secondary:hover { border-color:var(--accent2); color:var(--accent2); }
+  select {
+    background:var(--panel2); color:var(--text); border:1px solid var(--line);
+    border-radius:8px; padding:.6em .8em; font-family:var(--font-body); font-size:.92rem;
+    flex:1 1 16rem;
+  }
+  select:focus, button.btn:focus-visible { outline:2px solid var(--accent2); outline-offset:1px; }
+  .small { font-size:.78rem; color:var(--muted); }
+  .status { font-family:var(--font-mono); font-size:.85rem; padding:.5em .9em; border-radius:6px; margin:.6rem 0; }
+  .status.pending { color:var(--muted); background:var(--panel2); border:1px solid var(--line); }
+  .status.ok { color:var(--ok); background:color-mix(in srgb, var(--ok) 12%, var(--panel2)); border:1px solid var(--ok); }
+  .status.bad { color:var(--bad); background:color-mix(in srgb, var(--bad) 12%, var(--panel2)); border:1px solid var(--bad); }
+
+  .stats-row { display:flex; gap:.6rem; flex-wrap:wrap; margin:.6rem 0 1.1rem; }
+  .stat {
+    background:var(--panel2); border:1px solid var(--line-soft); border-radius:8px;
+    padding:.6em .9em; font-family:var(--font-mono); font-size:.78rem; color:var(--muted2);
+  }
+  .stat b { color:var(--accent2); font-size:.95rem; display:block; font-family:var(--font-body); }
+
+  .entry-list { list-style:none; margin:.6rem 0 0; padding:0; display:flex; flex-direction:column; gap:.7rem; }
+  .entry-card {
+    background:var(--panel2); border:1px solid var(--line-soft); border-radius:10px; padding:.9em 1em;
+  }
+  .entry-card .entry-head { display:flex; align-items:baseline; gap:.5em; flex-wrap:wrap; }
+  .entry-card .entry-id {
+    font-family:var(--font-mono); font-weight:700; color:var(--accent);
+    border:1px solid var(--accent-soft); border-radius:5px; padding:0 .4em; font-size:.78rem;
+  }
+  .entry-card .entry-prompt { font-weight:600; }
+  .entry-card .entry-date { margin-left:auto; font-family:var(--font-mono); font-size:.72rem; color:var(--muted); }
+  .entry-card .entry-outcome { color:var(--muted2); margin-top:.4em; font-size:.9rem; }
+  .quality-row { display:flex; align-items:center; gap:.5em; margin-top:.5em; }
+  .quality-bar { flex:1 1 auto; height:6px; border-radius:3px; background:var(--line); overflow:hidden; max-width:12rem; }
+  .quality-fill { height:100%; background:var(--accent2); }
+  .quality-num { font-family:var(--font-mono); font-size:.75rem; color:var(--accent2); }
+  .entry-card details { margin-top:.5em; }
+  .entry-card summary { cursor:pointer; font-size:.78rem; color:var(--accent2); user-select:none; }
+  .entry-card pre {
+    margin-top:.4em; font-size:.78rem; color:var(--muted2); background:var(--bg);
+    border:1px solid var(--line); border-radius:6px; padding:.6em .7em; overflow-x:auto;
+    white-space:pre-wrap; word-break:break-word;
+  }
+  .dims-tag {
+    font-family:var(--font-mono); font-size:.7rem; color:var(--muted); margin-top:.3em; display:inline-block;
+  }
+
+  .result-list { list-style:none; margin:1rem 0 0; padding:0; display:flex; flex-direction:column; gap:.6rem; }
+  .result-card {
+    background:var(--panel2); border:1px solid var(--line-soft); border-radius:8px; padding:.75em .9em;
+  }
+  .result-card .result-head { display:flex; align-items:baseline; gap:.5em; flex-wrap:wrap; }
+  .result-card .result-sim { margin-left:auto; font-family:var(--font-mono); font-size:.78rem; color:var(--accent2); }
+
+  /* Mobile-minimal: explanatory prose collapses behind an explicit toggle on small
+     screens; the interactive core (browse entries / run live search) is never touched
+     by this and stays visible at every width. Markup defaults every details.explain to
+     `open` (desktop's always-visible layout, and the no-JS fallback); a tiny sync script
+     near the end of <body> closes them on load when the viewport is mobile-width. */
+  details.explain { margin:.6rem 0 0; }
+  details.explain > summary {
+    cursor:pointer; list-style:none; display:flex; align-items:center; gap:.4em;
+    font-family:var(--font-mono); font-size:.78rem; color:var(--accent2);
+    padding:.3em 0; -webkit-user-select:none; user-select:none;
+  }
+  details.explain > summary::-webkit-details-marker { display:none; }
+  details.explain > summary::before { content:'▸'; display:inline-block; transition:transform .15s ease; }
+  details.explain[open] > summary::before { transform:rotate(90deg); }
+  details.explain > summary:hover { color:var(--accent); }
+  details.explain > .explain-body { margin-top:.4rem; }
+  @media (min-width:641px) {
+    details.explain > summary { display:none; }
+  }
+  @media (max-width:640px) {
+    .wrap { padding:1.75rem .9rem 3rem; }
+    h1 { font-size:1.6rem; }
+    p.lede { font-size:.95rem; }
+    section.card { padding:1.15rem 1.1rem 1.35rem; }
+    .entry-card .entry-date { margin-left:0; }
+    .result-card .result-sim { margin-left:0; }
+  }
+
+  footer {
+    border-top:1px solid var(--line); margin-top:2.5rem; padding-top:1.75rem;
+    color:var(--muted); font-size:.85rem;
+  }
+  footer .support {
+    background:var(--panel); border:1px solid var(--line); border-radius:12px;
+    padding:1.3rem 1.5rem; margin-bottom:1.5rem;
+  }
+  footer .support p { color:var(--muted2); margin:.3em 0 .8em; }
+  footer .support .links a { margin-right:1.25em; font-size:.85rem; }
+  footer .legal a { color:var(--muted); margin-right:1em; text-decoration:none; }
+  footer .legal a:hover { color:var(--accent2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <span class="badge">part of <a href="https://bunsenbrenner.org" target="_blank" rel="noopener">bunsenbrenner.org</a> — demo portfolio</span>
+    <h1>Harness Memory</h1>
+    <p class="lede">
+      A shared memory of past <strong>prompt + harness-candidate attempts</strong> — what was tried, in
+      what harness configuration, and how well it scored — so future generations across the demo
+      portfolio can build on what has and hasn't worked before, instead of every generation starting
+      cold. This page is a real, live view onto that store's own service (<code>marketplace#39</code>),
+      not a mockup.
+    </p>
+  </header>
+
+  <section class="card">
+    <span class="eyebrow">Not to be confused with #33</span>
+    <h2>What this actually is</h2>
+    <details class="explain" open>
+      <summary>Read the real API surface + why free-text search isn't live yet</summary>
+      <div class="explain-body">
+        <p class="small">
+          The <code>harness-memory</code> service has exactly two HTTP routes: an authenticated
+          <code>POST /entries</code> (bearer-token write, used by demo harnesses to record an attempt)
+          and an unauthenticated <code>POST /search</code> that takes a raw <code>task_embedding</code>
+          float vector and returns the closest stored entries by cosine similarity. There is deliberately
+          <strong>no list/browse/stats endpoint</strong> — this page reads the same SQLite file the
+          service itself writes, mounted read-only, to show entries below.
+        </p>
+        <p class="small">
+          <code>/search</code> only accepts an already-computed embedding — it does not turn free text
+          into a vector itself. Wiring a real "type a query" box needs an embedding model that produces
+          vectors in the <em>same space</em> as what's already stored, and a genuine investigation found
+          none available in scope on this host: the project's own <code>litellm-proxy</code> gateway has
+          no embedding model configured; a channel-mediated <code>devsystem_embedding</code> service
+          exists in CADS-devsystem but requires broker/relay/grant credentials this task wasn't
+          authorized to provision; a local <code>fastembed</code>/BGE-small pipeline exists only inside
+          the separate #33 RAG demo's own environment and produces 384-dimension vectors that don't even
+          match this store's current entry (see below); and a <code>BAAI/bge-m3</code> embedding server
+          does run on this host, but it belongs to a completely unrelated project on an isolated internal
+          network with no published port — depending on it here would be an out-of-scope coupling to
+          infrastructure this task doesn't own.
+        </p>
+        <p class="small">
+          So this page shows the real thing instead of faking that one: the actual stored corpus below,
+          and a button that runs a real stored entry's own real embedding back through the live
+          <code>/search</code> endpoint, proving the retrieval pipeline genuinely works end to end.
+        </p>
+      </div>
+    </details>
+  </section>
+
+  <section class="card">
+    <span class="eyebrow">Real, not synthetic</span>
+    <h2>Recorded attempts</h2>
+    <div class="stats-row" id="stats-row"></div>
+    <div id="entries-status"></div>
+    <ul class="entry-list" id="entry-list"></ul>
+  </section>
+
+  <section class="card">
+    <span class="eyebrow">Genuine round trip</span>
+    <h2>Run the live <code>/search</code> endpoint</h2>
+    <p class="small">
+      Pick a stored attempt below. This sends <em>that attempt's own real stored embedding</em> to
+      harness-memory's live <code>POST /search</code> over loopback and shows the real response — no
+      fabricated data, no client-supplied floats.
+    </p>
+    <div class="row">
+      <select id="entry-select"></select>
+      <button class="btn" id="search-btn" type="button">Run this attempt's embedding through /search</button>
+    </div>
+    <div id="search-status"></div>
+    <ul class="result-list" id="result-list"></ul>
+  </section>
+
+  <footer>
+    <div class="support">
+      <h3>Keep the lab running.</h3>
+      <p>Bunsenbrenner is free to use and runs on donated time and server costs. If it helped you get something live, a small contribution keeps it going.</p>
+      <div class="links">
+        <a href="https://steady.page/plans/77a32d9c-c399-4ca1-9515-7a628c7a9413" target="_blank" rel="noopener">Support as a member →</a>
+        <a href="https://buymeacoffee.com/bunsenbrenner" target="_blank" rel="noopener">Buy me a coffee →</a>
+        <a href="https://github.com/scimbe/CADS-DEMO-harness-memory" target="_blank" rel="noopener">GitHub — feature requests, code review, issues →</a>
+      </div>
+    </div>
+    <div class="legal">
+      <a href="https://bunsenbrenner.org/legal-notice" target="_blank" rel="noopener">Legal notice</a>
+      <a href="https://bunsenbrenner.org/privacy-policy" target="_blank" rel="noopener">Privacy policy</a>
+      <a href="https://bunsenbrenner.org/terms-of-use" target="_blank" rel="noopener">Terms of use</a>
+    </div>
+    <p>© Bunsenbrenner.org — Martin Becke &nbsp;·&nbsp; <a href="https://github.com/scimbe/CADS-DEMO-harness-memory" target="_blank" rel="noopener">source</a></p>
+  </footer>
+
+</div>
+
+<script>
+  // Mobile-minimal: close the explanatory <details class="explain"> on small
+  // viewports after load; markup defaults them open for desktop / no-JS.
+  (function () {
+    if (window.matchMedia('(max-width: 640px)').matches) {
+      document.querySelectorAll('details.explain[open]').forEach(function (d) { d.open = false; });
+    }
+  })();
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function fmtDate(iso) {
+    try {
+      return new Date(iso).toLocaleString();
+    } catch (e) {
+      return iso;
+    }
+  }
+
+  const statsRow = document.getElementById('stats-row');
+  const entriesStatus = document.getElementById('entries-status');
+  const entryList = document.getElementById('entry-list');
+  const entrySelect = document.getElementById('entry-select');
+  const searchBtn = document.getElementById('search-btn');
+  const searchStatus = document.getElementById('search-status');
+  const resultList = document.getElementById('result-list');
+
+  let ENTRIES = [];
+
+  function entryCardHtml(e) {
+    const qualityPct = Math.round(e.quality_score * 100);
+    return (
+      '<div class="entry-head">' +
+        '<span class="entry-id">#' + e.id + '</span>' +
+        '<span class="entry-prompt">' + escapeHtml(e.prompt) + '</span>' +
+        '<span class="entry-date">' + escapeHtml(fmtDate(e.created_at)) + '</span>' +
+      '</div>' +
+      '<div class="entry-outcome">' + escapeHtml(e.outcome) + '</div>' +
+      '<div class="quality-row">' +
+        '<div class="quality-bar"><div class="quality-fill" style="width:' + qualityPct + '%"></div></div>' +
+        '<span class="quality-num">quality ' + e.quality_score.toFixed(2) + '</span>' +
+      '</div>' +
+      '<span class="dims-tag">' + e.embedding_dims + '-dim embedding</span>' +
+      '<details><summary>Show harness config</summary><pre>' + escapeHtml(JSON.stringify(e.harness_config, null, 2)) + '</pre></details>'
+    );
+  }
+
+  function renderStats(entries) {
+    const count = entries.length;
+    const avgQ = count ? (entries.reduce(function (s, e) { return s + e.quality_score; }, 0) / count) : 0;
+    const dims = Array.from(new Set(entries.map(function (e) { return e.embedding_dims; }))).sort(function (a, b) { return a - b; });
+    statsRow.innerHTML =
+      '<div class="stat"><b>' + count + '</b>recorded attempts</div>' +
+      '<div class="stat"><b>' + (count ? avgQ.toFixed(2) : '—') + '</b>avg quality score</div>' +
+      '<div class="stat"><b>' + (dims.length ? dims.join(', ') : '—') + '</b>embedding dim(s) seen</div>';
+  }
+
+  function renderEntries(entries) {
+    ENTRIES = entries;
+    renderStats(entries);
+    if (entries.length === 0) {
+      entryList.innerHTML = '';
+      entriesStatus.innerHTML = '<div class="status pending">No entries recorded yet — this store is real infrastructure, genuinely early. Nothing is fabricated to fill the gap.</div>';
+      entrySelect.innerHTML = '<option value="">no entries yet</option>';
+      searchBtn.disabled = true;
+      return;
+    }
+    entriesStatus.innerHTML = '';
+    entryList.innerHTML = '';
+    entries.forEach(function (e) {
+      const li = document.createElement('li');
+      li.className = 'entry-card';
+      li.innerHTML = entryCardHtml(e);
+      entryList.appendChild(li);
+    });
+    entrySelect.innerHTML = entries.map(function (e) {
+      return '<option value="' + e.id + '">#' + e.id + ' — ' + escapeHtml(e.prompt.slice(0, 60)) + '</option>';
+    }).join('');
+    searchBtn.disabled = false;
+  }
+
+  function renderResults(data) {
+    resultList.innerHTML = '';
+    const results = data.results || [];
+    if (results.length === 0) {
+      resultList.innerHTML = '<li class="small">No matches (nothing else shares this entry\'s embedding dimensionality yet).</li>';
+      return;
+    }
+    results.forEach(function (r) {
+      const li = document.createElement('li');
+      li.className = 'result-card';
+      li.innerHTML =
+        '<div class="result-head">' +
+          '<span class="entry-id">#' + r.id + '</span>' +
+          '<span class="entry-prompt">' + escapeHtml(r.prompt) + '</span>' +
+          '<span class="result-sim">similarity ' + r.similarity.toFixed(4) + '</span>' +
+        '</div>' +
+        '<div class="entry-outcome">' + escapeHtml(r.outcome) + '</div>';
+      resultList.appendChild(li);
+    });
+  }
+
+  async function loadEntries() {
+    entriesStatus.innerHTML = '<div class="status pending">Loading real stored entries…</div>';
+    try {
+      const res = await fetch('/api/entries');
+      if (!res.ok) throw new Error('status ' + res.status);
+      const data = await res.json();
+      renderEntries(data);
+    } catch (err) {
+      entriesStatus.innerHTML = '<div class="status bad">Could not load entries: ' + escapeHtml(err.message) + '</div>';
+    }
+  }
+
+  searchBtn.addEventListener('click', async function () {
+    const id = parseInt(entrySelect.value, 10);
+    if (!id) return;
+    searchBtn.disabled = true;
+    searchStatus.innerHTML = '<div class="status pending">Calling the live harness-memory /search endpoint…</div>';
+    resultList.innerHTML = '';
+    try {
+      const res = await fetch('/api/search-demo', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ entry_id: id, top_k: 10 }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || ('status ' + res.status));
+      searchStatus.innerHTML = '<div class="status ok">Live response · ' + (data.results || []).length + ' match(es), query embedding was ' + data.query_embedding_dims + '-dim.</div>';
+      renderResults(data);
+    } catch (err) {
+      searchStatus.innerHTML = '<div class="status bad">Error: ' + escapeHtml(err.message) + '</div>';
+    } finally {
+      searchBtn.disabled = false;
+    }
+  });
+
+  loadEntries();
+</script>
+</body>
+</html>

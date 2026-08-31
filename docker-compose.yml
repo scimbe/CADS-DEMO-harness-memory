@@ -1,0 +1,37 @@
+# Runs the harness-memory demo frontend (app.py) read-only against the real
+# harness-memory corpus. No `name:`/`container_name:` pinned -- same reasoning as
+# CADS-DEMO-distributed-rag's own docker-compose.yml: the eventual marketplace installer
+# supplies the compose project name at install time.
+#
+# network_mode: host is deliberate, not a shortcut: harness-memory itself is published
+# only on the *host's* 127.0.0.1:8788 (loopback-only, no public port), so a normal
+# bridge-networked container cannot reach it -- a socket bound to 127.0.0.1 does not
+# accept traffic arriving via the docker bridge gateway. Host networking makes this
+# process's own view of 127.0.0.1 the same as the host's, matching how a plain host
+# process would reach it. Because host networking bypasses compose's `ports:` mapping
+# entirely, the loopback-only boundary is enforced by DEMO_HOST=127.0.0.1 in app.py's
+# own uvicorn bind, not by anything in this file -- do not change DEMO_HOST to 0.0.0.0
+# without re-deriving whether that's still loopback-only.
+#
+# Bring up:  docker compose up --build
+# Then:      curl -s http://127.0.0.1:8791/health
+
+services:
+  harness-memory-demo:
+    build: .
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      - DEMO_HOST=127.0.0.1
+      - DEMO_PORT=8791
+      - HARNESS_MEMORY_DB_PATH=/data/harness-memory.sqlite
+      - HARNESS_MEMORY_SEARCH_URL=http://127.0.0.1:8788/search
+    volumes:
+      # Same named volume harness-memory's own container writes -- mounted read-only so
+      # this demo can show real stored entries without ever risking a write against the
+      # real corpus and without depending on a "list" endpoint harness-memory doesn't have.
+      - cads_marketplace_harness_memory_data:/data:ro
+
+volumes:
+  cads_marketplace_harness_memory_data:
+    external: true
