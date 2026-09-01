@@ -38,6 +38,7 @@
   }
   .wrap { max-width:920px; margin:0 auto; padding:2.5rem 1.25rem 4rem; }
   header.hero { padding-bottom:1.5rem; border-bottom:1px solid var(--line); margin-bottom:2rem; }
+  .top-row { display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap; }
   .badge {
     display:inline-block; font-family:var(--font-mono); font-size:.72rem;
     color:var(--muted); border:1px solid var(--line); border-radius:999px;
@@ -46,6 +47,13 @@
   .badge a { color:var(--muted); text-decoration:none; }
   .badge a:hover { color:var(--accent2); }
   p.lede { color:var(--muted2); font-size:1.02rem; max-width:64ch; }
+
+  .lang-toggle { display:flex; gap:.25rem; border:1px solid var(--line); border-radius:8px; padding:.2rem; background:var(--panel2); flex-shrink:0; }
+  .lang-toggle button {
+    font-family:var(--font-mono); font-size:.78rem; font-weight:700; padding:.35em .8em; border-radius:6px;
+    border:none; background:transparent; color:var(--muted); cursor:pointer;
+  }
+  .lang-toggle button[aria-pressed="true"] { background:var(--accent); color:#1a1206; }
   section.card {
     background:var(--panel); border:1px solid var(--line); border-radius:12px;
     padding:1.5rem 1.5rem 1.75rem; margin-bottom:1.5rem;
@@ -163,9 +171,15 @@
 <div class="wrap">
 
   <header class="hero">
-    <span class="badge">part of <a href="https://bunsenbrenner.org" target="_blank" rel="noopener">bunsenbrenner.org</a> — demo portfolio</span>
-    <h1>Harness Memory</h1>
-    <p class="lede">
+    <div class="top-row">
+      <span class="badge" data-i18n="badge_text">part of <a href="https://bunsenbrenner.org" target="_blank" rel="noopener">bunsenbrenner.org</a> — demo portfolio</span>
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <button type="button" data-lang-btn="de" aria-pressed="false">DE</button>
+        <button type="button" data-lang-btn="en" aria-pressed="true">EN</button>
+      </div>
+    </div>
+    <h1 data-i18n="h1_title">Harness Memory</h1>
+    <p class="lede" data-i18n="lede">
       A shared memory of past <strong>prompt + harness-candidate attempts</strong> — what was tried, in
       what harness configuration, and how well it scored — so future generations across the demo
       portfolio can build on what has and hasn't worked before, instead of every generation starting
@@ -175,12 +189,12 @@
   </header>
 
   <section class="card">
-    <span class="eyebrow">Not to be confused with #33</span>
-    <h2>What this actually is</h2>
+    <span class="eyebrow" data-i18n="not_confuse_eyebrow">Not to be confused with #33</span>
+    <h2 data-i18n="what_is_h2">What this actually is</h2>
     <details class="explain" open>
-      <summary>Read the real API surface + why free-text search isn't live yet</summary>
+      <summary data-i18n="what_is_toggle_label">Read the real API surface + why free-text search isn't live yet</summary>
       <div class="explain-body">
-        <p class="small">
+        <p class="small" data-i18n="what_is_p1">
           The <code>harness-memory</code> service has exactly two HTTP routes: an authenticated
           <code>POST /entries</code> (bearer-token write, used by demo harnesses to record an attempt)
           and an unauthenticated <code>POST /search</code> that takes a raw <code>task_embedding</code>
@@ -188,7 +202,7 @@
           <strong>no list/browse/stats endpoint</strong> — this page reads the same SQLite file the
           service itself writes, mounted read-only, to show entries below.
         </p>
-        <p class="small">
+        <p class="small" data-i18n="what_is_p2">
           <code>/search</code> only accepts an already-computed embedding — it does not turn free text
           into a vector itself. Wiring a real "type a query" box needs an embedding model that produces
           vectors in the <em>same space</em> as what's already stored, and a genuine investigation found
@@ -202,7 +216,7 @@
           network with no published port — depending on it here would be an out-of-scope coupling to
           infrastructure this task doesn't own.
         </p>
-        <p class="small">
+        <p class="small" data-i18n="what_is_p3">
           So this page shows the real thing instead of faking that one: the actual stored corpus below,
           and a button that runs a real stored entry's own real embedding back through the live
           <code>/search</code> endpoint, proving the retrieval pipeline genuinely works end to end.
@@ -212,24 +226,24 @@
   </section>
 
   <section class="card">
-    <span class="eyebrow">Real, not synthetic</span>
-    <h2>Recorded attempts</h2>
+    <span class="eyebrow" data-i18n="real_eyebrow">Real, not synthetic</span>
+    <h2 data-i18n="recorded_h2">Recorded attempts</h2>
     <div class="stats-row" id="stats-row"></div>
     <div id="entries-status"></div>
     <ul class="entry-list" id="entry-list"></ul>
   </section>
 
   <section class="card">
-    <span class="eyebrow">Genuine round trip</span>
-    <h2>Run the live <code>/search</code> endpoint</h2>
-    <p class="small">
+    <span class="eyebrow" data-i18n="roundtrip_eyebrow">Genuine round trip</span>
+    <h2 data-i18n="roundtrip_h2">Run the live <code>/search</code> endpoint</h2>
+    <p class="small" data-i18n="roundtrip_p">
       Pick a stored attempt below. This sends <em>that attempt's own real stored embedding</em> to
       harness-memory's live <code>POST /search</code> over loopback and shows the real response — no
       fabricated data, no client-supplied floats.
     </p>
     <div class="row">
       <select id="entry-select"></select>
-      <button class="btn" id="search-btn" type="button">Run this attempt's embedding through /search</button>
+      <button class="btn" id="search-btn" type="button" data-i18n="search_button">Run this attempt's embedding through /search</button>
     </div>
     <div id="search-status"></div>
     <ul class="result-list" id="result-list"></ul>
@@ -237,25 +251,166 @@
 
   <footer>
     <div class="support">
-      <h3>Keep the lab running.</h3>
-      <p>Bunsenbrenner is free to use and runs on donated time and server costs. If it helped you get something live, a small contribution keeps it going.</p>
+      <h3 data-i18n="footer_support_h3">Keep the lab running.</h3>
+      <p data-i18n="footer_support_p">Bunsenbrenner is free to use and runs on donated time and server costs. If it helped you get something live, a small contribution keeps it going.</p>
       <div class="links">
-        <a href="https://steady.page/plans/77a32d9c-c399-4ca1-9515-7a628c7a9413" target="_blank" rel="noopener">Support as a member →</a>
-        <a href="https://buymeacoffee.com/bunsenbrenner" target="_blank" rel="noopener">Buy me a coffee →</a>
-        <a href="https://github.com/scimbe/CADS-DEMO-harness-memory" target="_blank" rel="noopener">GitHub — feature requests, code review, issues →</a>
+        <a href="https://steady.page/plans/77a32d9c-c399-4ca1-9515-7a628c7a9413" target="_blank" rel="noopener" data-i18n="footer_link_member">Support as a member →</a>
+        <a href="https://buymeacoffee.com/bunsenbrenner" target="_blank" rel="noopener" data-i18n="footer_link_coffee">Buy me a coffee →</a>
+        <a href="https://github.com/scimbe/CADS-DEMO-harness-memory" target="_blank" rel="noopener" data-i18n="footer_link_github">GitHub — feature requests, code review, issues →</a>
       </div>
     </div>
     <div class="legal">
-      <a href="https://bunsenbrenner.org/legal-notice" target="_blank" rel="noopener">Legal notice</a>
-      <a href="https://bunsenbrenner.org/privacy-policy" target="_blank" rel="noopener">Privacy policy</a>
-      <a href="https://bunsenbrenner.org/terms-of-use" target="_blank" rel="noopener">Terms of use</a>
+      <a href="https://bunsenbrenner.org/legal-notice" target="_blank" rel="noopener" data-i18n="footer_legal_notice">Legal notice</a>
+      <a href="https://bunsenbrenner.org/privacy-policy" target="_blank" rel="noopener" data-i18n="footer_privacy">Privacy policy</a>
+      <a href="https://bunsenbrenner.org/terms-of-use" target="_blank" rel="noopener" data-i18n="footer_terms">Terms of use</a>
     </div>
-    <p>© Bunsenbrenner.org — Martin Becke &nbsp;·&nbsp; <a href="https://github.com/scimbe/CADS-DEMO-harness-memory" target="_blank" rel="noopener">source</a></p>
+    <p>© Bunsenbrenner.org — Martin Becke &nbsp;·&nbsp; <a href="https://github.com/scimbe/CADS-DEMO-harness-memory" target="_blank" rel="noopener" data-i18n="footer_source">source</a></p>
   </footer>
 
 </div>
 
 <script>
+  // DE/EN language switcher — same plain data-i18n attribute + innerHTML swap
+  // pattern as CADS-DEMO-govdata's static/i18n.js (portfolio-wide convention).
+  // Inlined here (rather than a separate /static/i18n.js file) because this
+  // app's own backend serves only index.html at "/" with no static-file mount
+  // for other assets -- keeping this purely a frontend/UI-string change.
+  // Exposes t(key) + I18N_LANG so the rest of this page's script can
+  // translate strings it builds dynamically (stats row, entry cards, status
+  // messages, search results).
+  var I18N = {
+  de: {
+    doc_title: "Harness Memory — echte Prompt-/Harness-Kandidaten-Versuche",
+    badge_text: "Teil von <a href=\"https://bunsenbrenner.org\" target=\"_blank\" rel=\"noopener\">bunsenbrenner.org</a> — Demo-Portfolio",
+    h1_title: "Harness Memory",
+    lede: "Ein gemeinsames Gedächtnis vergangener <strong>Prompt- und Harness-Kandidaten-Versuche</strong> — was wurde probiert, mit welcher Harness-Konfiguration, und wie gut hat es abgeschnitten — damit künftige Generationen im gesamten Demo-Portfolio auf dem aufbauen können, was bereits funktioniert hat oder nicht, statt dass jede Generierung wieder bei null anfängt. Diese Seite ist eine echte Live-Ansicht auf den Dienst dieses Speichers selbst (<code>marketplace#39</code>), keine Attrappe.",
+    not_confuse_eyebrow: "Nicht zu verwechseln mit #33",
+    what_is_h2: "Was das hier wirklich ist",
+    what_is_toggle_label: "Die echte API-Oberfläche lesen + warum die Freitextsuche noch nicht live ist",
+    what_is_p1: "Der Dienst <code>harness-memory</code> hat genau zwei HTTP-Routen: ein authentifiziertes <code>POST /entries</code> (Schreibzugriff per Bearer-Token, von Demo-Harnesses verwendet, um einen Versuch zu protokollieren) und ein unauthentifiziertes <code>POST /search</code>, das einen rohen <code>task_embedding</code>-Float-Vektor entgegennimmt und die per Kosinus-Ähnlichkeit nächstgelegenen gespeicherten Einträge zurückgibt. Es gibt bewusst <strong>keinen List-/Browse-/Stats-Endpunkt</strong> — diese Seite liest dieselbe SQLite-Datei, die der Dienst selbst schreibt, schreibgeschützt eingebunden, um die Einträge unten anzuzeigen.",
+    what_is_p2: "<code>/search</code> akzeptiert nur ein bereits berechnetes Embedding — es wandelt selbst keinen Freitext in einen Vektor um. Um ein echtes „Suchbegriff eingeben\"-Feld anzubinden, braucht es ein Embedding-Modell, das Vektoren im <em>gleichen Raum</em> wie die bereits gespeicherten erzeugt — und eine ernsthafte Prüfung ergab, dass auf diesem Host keines in Reichweite verfügbar ist: Das projekteigene <code>litellm-proxy</code>-Gateway hat kein Embedding-Modell konfiguriert; ein kanalvermittelter <code>devsystem_embedding</code>-Dienst existiert in CADS-devsystem, benötigt aber Broker-/Relay-/Grant-Credentials, für deren Bereitstellung diese Aufgabe nicht autorisiert war; eine lokale <code>fastembed</code>/BGE-small-Pipeline existiert nur innerhalb der Umgebung der separaten #33-RAG-Demo und erzeugt 384-dimensionale Vektoren, die nicht einmal zum aktuellen Eintrag dieses Speichers passen (siehe unten); und ein <code>BAAI/bge-m3</code>-Embedding-Server läuft zwar auf diesem Host, gehört aber zu einem völlig unabhängigen Projekt in einem isolierten internen Netzwerk ohne veröffentlichten Port — sich hier darauf zu verlassen wäre eine nicht zum Aufgabenumfang gehörende Kopplung an Infrastruktur, die diese Aufgabe nicht besitzt.",
+    what_is_p3: "Diese Seite zeigt daher lieber das echte Ding, statt jenes vorzutäuschen: den tatsächlich gespeicherten Korpus unten sowie eine Schaltfläche, die das echte, bereits gespeicherte Embedding eines echten Eintrags erneut durch den Live-Endpunkt <code>/search</code> schickt — als Beleg, dass die Retrieval-Pipeline wirklich Ende-zu-Ende funktioniert.",
+    real_eyebrow: "Echt, nicht synthetisch",
+    recorded_h2: "Protokollierte Versuche",
+    stat_recorded: "protokollierte Versuche",
+    stat_avg_quality: "Ø Qualitätswert",
+    stat_dims_seen: "gesehene Embedding-Dimension(en)",
+    entries_loading: "Lade echte gespeicherte Einträge …",
+    entries_empty: "Noch keine Einträge protokolliert — dieser Speicher ist echte, tatsächlich frühe Infrastruktur. Nichts wird erfunden, um die Lücke zu füllen.",
+    entries_error_prefix: "Einträge konnten nicht geladen werden: ",
+    select_no_entries: "noch keine Einträge",
+    quality_label: "Qualität",
+    dims_suffix_template: "{dims}-dim. Embedding",
+    show_harness_config: "Harness-Konfiguration anzeigen",
+    roundtrip_eyebrow: "Echter Roundtrip",
+    roundtrip_h2: "Den Live-Endpunkt <code>/search</code> aufrufen",
+    roundtrip_p: "Wähle unten einen gespeicherten Versuch aus. Dies sendet <em>das echte, gespeicherte Embedding genau dieses Versuchs</em> über Loopback an das Live-<code>POST /search</code> von harness-memory und zeigt die echte Antwort — keine erfundenen Daten, keine vom Client gelieferten Fließkommazahlen.",
+    search_button: "Embedding dieses Versuchs durch /search laufen lassen",
+    search_pending: "Rufe den Live-Endpunkt /search von harness-memory auf …",
+    search_ok_template: "Live-Antwort · {n} Treffer, Abfrage-Embedding war {dims}-dimensional.",
+    search_error_prefix: "Fehler: ",
+    result_no_matches: "Keine Treffer (bisher teilt sich nichts sonst die Embedding-Dimensionalität dieses Eintrags).",
+    similarity_label: "Ähnlichkeit",
+    footer_support_h3: "Halte das Labor am Laufen.",
+    footer_support_p: "Bunsenbrenner ist kostenlos nutzbar und läuft mit gespendeter Zeit und Serverkosten. Wenn es dir geholfen hat, etwas live zu bringen, hält ein kleiner Beitrag es am Laufen.",
+    footer_link_member: "Als Mitglied unterstützen →",
+    footer_link_coffee: "Einen Kaffee spendieren →",
+    footer_link_github: "GitHub — Feature-Wünsche, Code-Review, Issues →",
+    footer_legal_notice: "Impressum",
+    footer_privacy: "Datenschutz",
+    footer_terms: "Nutzungsbedingungen",
+    footer_source: "Quellcode"
+  },
+  en: {
+    doc_title: "Harness Memory — real prompt/harness-candidate attempts",
+    badge_text: "part of <a href=\"https://bunsenbrenner.org\" target=\"_blank\" rel=\"noopener\">bunsenbrenner.org</a> — demo portfolio",
+    h1_title: "Harness Memory",
+    lede: "A shared memory of past <strong>prompt + harness-candidate attempts</strong> — what was tried, in what harness configuration, and how well it scored — so future generations across the demo portfolio can build on what has and hasn't worked before, instead of every generation starting cold. This page is a real, live view onto that store's own service (<code>marketplace#39</code>), not a mockup.",
+    not_confuse_eyebrow: "Not to be confused with #33",
+    what_is_h2: "What this actually is",
+    what_is_toggle_label: "Read the real API surface + why free-text search isn't live yet",
+    what_is_p1: "The <code>harness-memory</code> service has exactly two HTTP routes: an authenticated <code>POST /entries</code> (bearer-token write, used by demo harnesses to record an attempt) and an unauthenticated <code>POST /search</code> that takes a raw <code>task_embedding</code> float vector and returns the closest stored entries by cosine similarity. There is deliberately <strong>no list/browse/stats endpoint</strong> — this page reads the same SQLite file the service itself writes, mounted read-only, to show entries below.",
+    what_is_p2: "<code>/search</code> only accepts an already-computed embedding — it does not turn free text into a vector itself. Wiring a real \"type a query\" box needs an embedding model that produces vectors in the <em>same space</em> as what's already stored, and a genuine investigation found none available in scope on this host: the project's own <code>litellm-proxy</code> gateway has no embedding model configured; a channel-mediated <code>devsystem_embedding</code> service exists in CADS-devsystem but requires broker/relay/grant credentials this task wasn't authorized to provision; a local <code>fastembed</code>/BGE-small pipeline exists only inside the separate #33 RAG demo's own environment and produces 384-dimension vectors that don't even match this store's current entry (see below); and a <code>BAAI/bge-m3</code> embedding server does run on this host, but it belongs to a completely unrelated project on an isolated internal network with no published port — depending on it here would be an out-of-scope coupling to infrastructure this task doesn't own.",
+    what_is_p3: "So this page shows the real thing instead of faking that one: the actual stored corpus below, and a button that runs a real stored entry's own real embedding back through the live <code>/search</code> endpoint, proving the retrieval pipeline genuinely works end to end.",
+    real_eyebrow: "Real, not synthetic",
+    recorded_h2: "Recorded attempts",
+    stat_recorded: "recorded attempts",
+    stat_avg_quality: "avg quality score",
+    stat_dims_seen: "embedding dim(s) seen",
+    entries_loading: "Loading real stored entries…",
+    entries_empty: "No entries recorded yet — this store is real infrastructure, genuinely early. Nothing is fabricated to fill the gap.",
+    entries_error_prefix: "Could not load entries: ",
+    select_no_entries: "no entries yet",
+    quality_label: "quality",
+    dims_suffix_template: "{dims}-dim embedding",
+    show_harness_config: "Show harness config",
+    roundtrip_eyebrow: "Genuine round trip",
+    roundtrip_h2: "Run the live <code>/search</code> endpoint",
+    roundtrip_p: "Pick a stored attempt below. This sends <em>that attempt's own real stored embedding</em> to harness-memory's live <code>POST /search</code> over loopback and shows the real response — no fabricated data, no client-supplied floats.",
+    search_button: "Run this attempt's embedding through /search",
+    search_pending: "Calling the live harness-memory /search endpoint…",
+    search_ok_template: "Live response · {n} match(es), query embedding was {dims}-dim.",
+    search_error_prefix: "Error: ",
+    result_no_matches: "No matches (nothing else shares this entry's embedding dimensionality yet).",
+    similarity_label: "similarity",
+    footer_support_h3: "Keep the lab running.",
+    footer_support_p: "Bunsenbrenner is free to use and runs on donated time and server costs. If it helped you get something live, a small contribution keeps it going.",
+    footer_link_member: "Support as a member →",
+    footer_link_coffee: "Buy me a coffee →",
+    footer_link_github: "GitHub — feature requests, code review, issues →",
+    footer_legal_notice: "Legal notice",
+    footer_privacy: "Privacy policy",
+    footer_terms: "Terms of use",
+    footer_source: "source"
+  }
+  };
+
+  var I18N_LANG = 'en';
+
+  function t(key) {
+    var dict = I18N[I18N_LANG] || I18N.en;
+    var fallback = I18N.en;
+    return dict[key] !== undefined ? dict[key] : fallback[key];
+  }
+
+  function applyLang(lang) {
+    if (!I18N[lang]) lang = 'en';
+    I18N_LANG = lang;
+    var dict = I18N[lang];
+    var fallback = I18N.en;
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      var key = el.getAttribute('data-i18n');
+      var val = dict[key] !== undefined ? dict[key] : fallback[key];
+      if (val !== undefined) el.innerHTML = val;
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(function (el) {
+      var key = el.getAttribute('data-i18n-placeholder');
+      var val = dict[key] !== undefined ? dict[key] : fallback[key];
+      if (val !== undefined) el.setAttribute('placeholder', val);
+    });
+    document.title = dict.doc_title || fallback.doc_title;
+    document.querySelectorAll('[data-lang-btn]').forEach(function (btn) {
+      var active = btn.getAttribute('data-lang-btn') === lang;
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    try { localStorage.setItem('harness-memory-lang', lang); } catch (e) {}
+    if (window.onLangChanged) window.onLangChanged(lang);
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-lang-btn]').forEach(function (btn) {
+      btn.addEventListener('click', function () { applyLang(this.getAttribute('data-lang-btn')); });
+    });
+    var saved = 'en';
+    try {
+      var stored = localStorage.getItem('harness-memory-lang');
+      if (stored) saved = stored;
+      else if ((navigator.language || '').toLowerCase().indexOf('de') === 0) saved = 'de';
+    } catch (e) {}
+    applyLang(saved);
+  });
+
   // Mobile-minimal: close the explanatory <details class="explain"> on small
   // viewports after load; markup defaults them open for desktop / no-JS.
   (function () {
@@ -287,6 +442,9 @@
   const resultList = document.getElementById('result-list');
 
   let ENTRIES = [];
+  // Last successfully rendered /api/search-demo response, kept so a language
+  // toggle can re-render its already-visible chrome without re-querying.
+  let lastSearchData = null;
 
   function entryCardHtml(e) {
     const qualityPct = Math.round(e.quality_score * 100);
@@ -299,10 +457,10 @@
       '<div class="entry-outcome">' + escapeHtml(e.outcome) + '</div>' +
       '<div class="quality-row">' +
         '<div class="quality-bar"><div class="quality-fill" style="width:' + qualityPct + '%"></div></div>' +
-        '<span class="quality-num">quality ' + e.quality_score.toFixed(2) + '</span>' +
+        '<span class="quality-num">' + t('quality_label') + ' ' + e.quality_score.toFixed(2) + '</span>' +
       '</div>' +
-      '<span class="dims-tag">' + e.embedding_dims + '-dim embedding</span>' +
-      '<details><summary>Show harness config</summary><pre>' + escapeHtml(JSON.stringify(e.harness_config, null, 2)) + '</pre></details>'
+      '<span class="dims-tag">' + t('dims_suffix_template').replace('{dims}', e.embedding_dims) + '</span>' +
+      '<details><summary>' + t('show_harness_config') + '</summary><pre>' + escapeHtml(JSON.stringify(e.harness_config, null, 2)) + '</pre></details>'
     );
   }
 
@@ -311,9 +469,9 @@
     const avgQ = count ? (entries.reduce(function (s, e) { return s + e.quality_score; }, 0) / count) : 0;
     const dims = Array.from(new Set(entries.map(function (e) { return e.embedding_dims; }))).sort(function (a, b) { return a - b; });
     statsRow.innerHTML =
-      '<div class="stat"><b>' + count + '</b>recorded attempts</div>' +
-      '<div class="stat"><b>' + (count ? avgQ.toFixed(2) : '—') + '</b>avg quality score</div>' +
-      '<div class="stat"><b>' + (dims.length ? dims.join(', ') : '—') + '</b>embedding dim(s) seen</div>';
+      '<div class="stat"><b>' + count + '</b>' + t('stat_recorded') + '</div>' +
+      '<div class="stat"><b>' + (count ? avgQ.toFixed(2) : '—') + '</b>' + t('stat_avg_quality') + '</div>' +
+      '<div class="stat"><b>' + (dims.length ? dims.join(', ') : '—') + '</b>' + t('stat_dims_seen') + '</div>';
   }
 
   function renderEntries(entries) {
@@ -321,8 +479,8 @@
     renderStats(entries);
     if (entries.length === 0) {
       entryList.innerHTML = '';
-      entriesStatus.innerHTML = '<div class="status pending">No entries recorded yet — this store is real infrastructure, genuinely early. Nothing is fabricated to fill the gap.</div>';
-      entrySelect.innerHTML = '<option value="">no entries yet</option>';
+      entriesStatus.innerHTML = '<div class="status pending">' + t('entries_empty') + '</div>';
+      entrySelect.innerHTML = '<option value="">' + t('select_no_entries') + '</option>';
       searchBtn.disabled = true;
       return;
     }
@@ -334,17 +492,20 @@
       li.innerHTML = entryCardHtml(e);
       entryList.appendChild(li);
     });
+    const previouslySelected = entrySelect.value;
     entrySelect.innerHTML = entries.map(function (e) {
       return '<option value="' + e.id + '">#' + e.id + ' — ' + escapeHtml(e.prompt.slice(0, 60)) + '</option>';
     }).join('');
+    if (previouslySelected) entrySelect.value = previouslySelected;
     searchBtn.disabled = false;
   }
 
   function renderResults(data) {
+    lastSearchData = data;
     resultList.innerHTML = '';
     const results = data.results || [];
     if (results.length === 0) {
-      resultList.innerHTML = '<li class="small">No matches (nothing else shares this entry\'s embedding dimensionality yet).</li>';
+      resultList.innerHTML = '<li class="small">' + t('result_no_matches') + '</li>';
       return;
     }
     results.forEach(function (r) {
@@ -354,7 +515,7 @@
         '<div class="result-head">' +
           '<span class="entry-id">#' + r.id + '</span>' +
           '<span class="entry-prompt">' + escapeHtml(r.prompt) + '</span>' +
-          '<span class="result-sim">similarity ' + r.similarity.toFixed(4) + '</span>' +
+          '<span class="result-sim">' + t('similarity_label') + ' ' + r.similarity.toFixed(4) + '</span>' +
         '</div>' +
         '<div class="entry-outcome">' + escapeHtml(r.outcome) + '</div>';
       resultList.appendChild(li);
@@ -362,14 +523,14 @@
   }
 
   async function loadEntries() {
-    entriesStatus.innerHTML = '<div class="status pending">Loading real stored entries…</div>';
+    entriesStatus.innerHTML = '<div class="status pending">' + t('entries_loading') + '</div>';
     try {
       const res = await fetch('/api/entries');
       if (!res.ok) throw new Error('status ' + res.status);
       const data = await res.json();
       renderEntries(data);
     } catch (err) {
-      entriesStatus.innerHTML = '<div class="status bad">Could not load entries: ' + escapeHtml(err.message) + '</div>';
+      entriesStatus.innerHTML = '<div class="status bad">' + t('entries_error_prefix') + escapeHtml(err.message) + '</div>';
     }
   }
 
@@ -377,7 +538,7 @@
     const id = parseInt(entrySelect.value, 10);
     if (!id) return;
     searchBtn.disabled = true;
-    searchStatus.innerHTML = '<div class="status pending">Calling the live harness-memory /search endpoint…</div>';
+    searchStatus.innerHTML = '<div class="status pending">' + t('search_pending') + '</div>';
     resultList.innerHTML = '';
     try {
       const res = await fetch('/api/search-demo', {
@@ -387,14 +548,28 @@
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || ('status ' + res.status));
-      searchStatus.innerHTML = '<div class="status ok">Live response · ' + (data.results || []).length + ' match(es), query embedding was ' + data.query_embedding_dims + '-dim.</div>';
+      searchStatus.innerHTML = '<div class="status ok">' + t('search_ok_template')
+        .replace('{n}', (data.results || []).length)
+        .replace('{dims}', data.query_embedding_dims) + '</div>';
       renderResults(data);
     } catch (err) {
-      searchStatus.innerHTML = '<div class="status bad">Error: ' + escapeHtml(err.message) + '</div>';
+      searchStatus.innerHTML = '<div class="status bad">' + t('search_error_prefix') + escapeHtml(err.message) + '</div>';
     } finally {
       searchBtn.disabled = false;
     }
   });
+
+  // Re-render already-visible dynamic chrome in the new language when the
+  // toggle is used mid-session, without re-fetching from the backend.
+  window.onLangChanged = function () {
+    if (ENTRIES.length) renderEntries(ENTRIES);
+    if (lastSearchData) {
+      searchStatus.innerHTML = '<div class="status ok">' + t('search_ok_template')
+        .replace('{n}', (lastSearchData.results || []).length)
+        .replace('{dims}', lastSearchData.query_embedding_dims) + '</div>';
+      renderResults(lastSearchData);
+    }
+  };
 
   loadEntries();
 </script>

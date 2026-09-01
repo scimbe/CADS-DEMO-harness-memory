@@ -17,6 +17,9 @@ by what has/hasn't worked before instead of every generation starting cold.
 - Never writes to the corpus and never touches `crates/harness-memory`'s own storage/scoring logic.
 - Does **not** implement free-text semantic search. See "Why no free-text search yet" below — faking it
   with a made-up vector would silently return meaningless results.
+- `static/index.html` is a static, dependency-free DE/EN page (client-side `data-i18n` swap, no backend
+  i18n) with dark-first styling and a light `@media (prefers-color-scheme)` override, matching this
+  portfolio's standard look — same pattern as the GovData/tutorials-showcase demos, not reinvented here.
 
 ## Real API surface (verified from source, `crates/harness-memory/src/lib.rs` + `db.rs`)
 
@@ -63,4 +66,7 @@ own `uvicorn` bind — do not change that without re-deriving whether it's still
 
 ## Scope
 
-Loopback-only. No public hostname/tunnel provisioned. No changes to `harness-memory`'s own crate.
+Loopback-only. No public hostname/tunnel provisioned. No changes to `harness-memory`'s own crate. The
+`harness-memory` service itself currently runs from `scimbe/CADS-agent-marketplace#44`, still an open
+(unmerged) PR as of this writing — this frontend reads whatever that deployment currently has, which
+today is a single real entry recorded by the `codereview` VS Code extension's opt-in integration.
